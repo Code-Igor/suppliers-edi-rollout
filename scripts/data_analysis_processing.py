@@ -45,3 +45,24 @@ df_master = df_purchase.merge(
 )
 
 print(df_master)
+
+
+
+#3.1) 2026 Supliers Total Purchase in EUR (Milions)
+
+total_purchase = df_master["TOTAL Purchase in EUR (Milions)"].sum()
+print("total: ", total_purchase)
+
+
+#3.2) 2026 Break down of Suppliers Total Purchase in EUR by Direct and Indirect Suppliers
+
+by_type = df_master.groupby("Direct or Indirect Supplier", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
+print("Total purchase by type of supplier: ", by_type)
+
+
+# 3.3) 2026 Break down of Suppliers Total Purchase in EUR by Country
+
+by_country = df_master.groupby("Supplier Country", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
+print("Total purchase by country: ", by_country)
+
+
