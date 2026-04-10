@@ -71,8 +71,8 @@ total_purchase_by_edi = df_master.groupby("EDI Status", as_index=False)["TOTAL P
 
 
 # 4.2) Indicate  How many Suppliers still do not have EDI Implemented
-without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
-# print("Without EDI: ", without_edi)
+
+
 
 
 # 4.3) Indicate how many suppliers have EDI Implemented
@@ -80,3 +80,49 @@ with_edi = df_master[df_master["EDI Status"] == "Rollout Completed"]
 # print("With EDI: ", with_edi)
 
 # with_edi.to_excel("data_processed/with_edi.xlsx", index=False)
+
+
+
+""" 
+5.1)Propose a timeline project for the Suppliers which still not have EDI Implemented
+Guideline: 
+The rollout will be by waves, the waves will be splitted by Supplier relevance, indicate the supplier for each wave. (ABC Classification method)
+Wave 1 - 0 - 50% of relevance 
+Wave 2 - 51% - 85% of relevance
+Wave 3 - 86% - 100% of Relevance
+Note: Supplier relevance means, Higher is Total Purchase in EUR supplier, higher is the relevance of the Supplier to Bosch
+Time for EDI implementaion of 1 Supplier is One Day.
+"""
+
+# reorganizing by total purchase
+df_master = df_master.sort_values(by="TOTAL Purchase in EUR (Milions)", ascending=False)
+
+# calculating the total spend per supplier and creating its colunm 
+df_master["Porcentage Spend per Supplier"] = df_master["TOTAL Purchase in EUR (Milions)"] / total_purchase
+
+# creating a cumulite sum colunm 
+df_master["Cumulative Sum of Porcentage Spend per Supplier"] = df_master["Porcentage Spend per Supplier"].cumsum()
+
+
+## creating a funcion for the waves
+def create_wave(porcentage):
+    if porcentage <= 0.50:
+        return "Wave 1"
+    elif porcentage <= 0.85:
+        return "Wave 2"
+    else:
+        return "Wave 3"
+
+
+## creating colunm waves basead on the cumulative
+df_master["Wave"] = df_master["Cumulative Sum of Porcentage Spend per Supplier"].apply(create_wave)
+
+
+## creating without EDI, that already resolve 4.2 but also gonna resolve the timeline
+without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
+
+##creating the timeline
+timeline = without_edi.groupby("Wave").sum()
+# converting it for days, one supplier one day
+timeline = timeline.reset_index(name="Suppliers Name")
+timeline["Days"] = timeline["Suppliers Name"]
