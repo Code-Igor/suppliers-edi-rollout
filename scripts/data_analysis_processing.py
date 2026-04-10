@@ -1,7 +1,7 @@
 import pandas as pd 
 
 
-### criando dataframes, com base na planilha
+### creating dataframes, based on the spreadsheet
 df_edi = pd.read_excel(r"data_raw\EDI_data.xlsx",
                             sheet_name = "EDI_Supplier Data Base")
 
@@ -10,37 +10,34 @@ df_purchase = pd.read_excel(r"data_raw\EDI_data.xlsx",
                             sheet_name = "Supplier Purchase Volume_2026")
 
 
-# trocando o index para o 'id'
-df_edi = df_edi.set_index("Vendor Code")
-df_purchase = df_purchase.set_index("Vendor Code")
 
 
 
-# verificando
+# verifying
 # print("database: ", df_edi), print("df_purchase: ", df_purchase)
 
 
 """
-### add função que faça a verificação e tratamento dos dados (se necessario)
+### Add a function that performs data verification and processing (if necessary).
 
-# verificando se ha nulos
+# checking for nulls
 print(df_edi.isnull().sum())
 
-# verificando os tipos de dados
+# checking data types
 print(df_edi.dtypes)
 
-# verificando duplicados
+# checking duplicates
 duplicates = df_edi.duplicated()
 print("Duplicados:", duplicates.sum())
 ###
 """
 
 
-## fazendo o 'join' dos df em um unico df, para a analise dos dados
+## joining the data structures into a single data structure for data analysis.
 
 df_master = df_purchase.merge(
     df_edi,
-    on="Vendor Code",   # ou Supplier_ID
+    on="Vendor Code", 
     how="left"
 )
 
@@ -54,15 +51,31 @@ total_purchase = df_master["TOTAL Purchase in EUR (Milions)"].sum()
 print("total: ", total_purchase)
 
 
-#3.2) 2026 Break down of Suppliers Total Purchase in EUR by Direct and Indirect Suppliers
 
-by_type = df_master.groupby("Direct or Indirect Supplier", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
+### below here I added .reset_index to transform into a structured dataframe
+
+#3.2) 2026 Break down of Suppliers Total Purchase in EUR by Direct and Indirect Suppliers
+by_type = df_master.groupby("Direct or Indirect Supplier", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum().reset_index()
 print("Total purchase by type of supplier: ", by_type)
 
 
 # 3.3) 2026 Break down of Suppliers Total Purchase in EUR by Country
-
-by_country = df_master.groupby("Supplier Country", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
+by_country = df_master.groupby("Supplier Country", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum().reset_index()
 print("Total purchase by country: ", by_country)
 
 
+# 4.1) 2026 Break down of Suppliers Total Purchase in EUR by EDI Status
+total_purchase_by_edi = df_master.groupby("EDI Status", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum().reset_index()
+print("Total purchase by EDI Status: ", total_purchase_by_edi)
+
+
+# 4.2) Indicate  How many Suppliers still do not have EDI Implemented
+without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
+print("Without EDI: ", without_edi)
+
+
+# 4.3) Indicate how many suppliers have EDI Implemented
+with_edi = df_master[df_master["EDI Status"] == "Rollout Completed"]
+print("With EDI: ", with_edi)
+
+with_edi.to_excel("data_processed/with_edi.xlsx", index=False)
