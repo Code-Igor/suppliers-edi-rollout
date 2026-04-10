@@ -58,25 +58,11 @@ def data_analysis(df_edi, df_purchase):
     ###  for SLIDES 3 and 4
     #3.1) 2026 Supliers Total Purchase in EUR (Milions)
     total_purchase = df_master["TOTAL Purchase in EUR (Milions)"].sum()
-    # making it a dataframe
-    df_total = pd.DataFrame({
-        "Metric": ["TOTAL Purchase in EUR (Milions)"],
-        "Value": [total_purchase]
-    })
-
-    #3.2) 2026 Break down of Suppliers Total Purchase in EUR by Direct and Indirect Suppliers
-    by_type = df_master.groupby("Direct or Indirect Supplier", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
-
-    # 3.3) 2026 Break down of Suppliers Total Purchase in EUR by Country
-    by_country = df_master.groupby("Supplier Country", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
-
-    # 4.1) 2026 Break down of Suppliers Total Purchase in EUR by EDI Status
-    total_purchase_by_edi = df_master.groupby("EDI Status", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
 
     # 4.2) Indicate  How many Suppliers still do not have EDI Implemented
 
     # 4.3) Indicate how many suppliers have EDI Implemented
-    with_edi = df_master[df_master["EDI Status"] == "Rollout Completed"]
+    df_with_edi = df_master[df_master["EDI Status"] == "Rollout Completed"]
 
  
     # 5.1)Propose a timeline project for the Suppliers which still not have EDI Implemented Guideline
@@ -93,17 +79,17 @@ def data_analysis(df_edi, df_purchase):
 
 
     ## creating without EDI, that already resolve 4.2 but also gonna resolve the timeline
-    without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
+    df_without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
 
 
     ##creating the timeline
-    timeline = without_edi[["Wave", "Supplier Name"]].groupby("Wave").count()
+    df_timeline = df_without_edi[["Wave", "Supplier Name"]].groupby("Wave").count()
     # converting it for days, one supplier one day
-    timeline = timeline.reset_index()
-    timeline["Days for the EDI implementation"] = timeline["Supplier Name"]
-    timeline["Weeks for the EDI implementation"] = timeline["Days for the EDI implementation"] / 5
+    df_timeline = df_timeline.reset_index()
+    df_timeline["Days for the EDI implementation"] = df_timeline["Supplier Name"]
+    df_timeline["Weeks for the EDI implementation"] = df_timeline["Days for the EDI implementation"] / 5
 
-    timeline.to_excel("data_processed/test.xlsx", index=False)
+    df_timeline.to_excel("data_processed/test.xlsx", index=False)
 
     return df_master
 
