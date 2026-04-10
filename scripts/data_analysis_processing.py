@@ -13,10 +13,10 @@ def validate_data(df):
         raise ValueError("\n###DATAFRAME IS EMPTY###")
     # checking for nulls
     if df.isna().sum().sum() > 0:
-        raise ValueError("\n###NULL VALUES##")
+        raise ValueError("\n###NULL VALUES FOUND##")
     #checking for duplicates
     if df.duplicated().sum() > 0:
-        raise ValueError("\n###DUPLICATED##")
+        raise ValueError("\n###DUPLICATE FOUND##")
     
     ## specific checks for database
     if "EDI Status" in df.columns:
@@ -28,8 +28,8 @@ def validate_data(df):
     
     # specific check for purchase
     if "TOTAL Purchase in EUR (Milions)" in df.columns: 
-        print("\n#SUPPLIER TYPE VALUES#")
-        print(df["Supplier_Type"].unique())
+        if (df["TOTAL Purchase in EUR (Milions)"] < 0).any():
+            raise ValueError("###NEGATIVE VALUES IN TOTAL PURCHASE###")
     
     
 # creating a funcion for the waves
@@ -154,3 +154,9 @@ timeline.to_excel("data_processed/test.xlsx", index=False)
 # df_master.to_excel("data_processed/master.xlsx", index=False)
 
 ###
+
+def main():
+    print()
+
+if __name__ == "__main__":
+    main()
