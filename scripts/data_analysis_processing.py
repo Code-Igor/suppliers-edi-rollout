@@ -1,18 +1,64 @@
 import pandas as pd 
 
 
+
+# very basic general validations (just to make sure everything is ok)
+def validate_data(df):
+    # giving dataframe information
+    print("#INFO#")
+    print(df.info())
+
+    # just checking if its empty or not
+    if df.empty:
+        raise ValueError("\n###DATAFRAME IS EMPTY###")
+    # checking for nulls
+    if df.isna().sum().sum() > 0:
+        raise ValueError("\n###NULL VALUES##")
+    #checking for duplicates
+    if df.duplicated().sum() > 0:
+        raise ValueError("\n###DUPLICATED##")
+    
+    ## specific checks for database
+    if "EDI Status" in df.columns:
+        print("\n#EDI STATUS VALUES#")
+        print(df["EDI Status"].unique())
+    if "Direct or Indirect Supplier" in df.columns:
+        print("\n#SUPPLIER TYPE VALUES#")
+        print(df["Direct or Indirect Supplier"].unique())
+    
+    # specific check for purchase
+    if "TOTAL Purchase in EUR (Milions)" in df.columns: 
+        print("\n#SUPPLIER TYPE VALUES#")
+        print(df["Supplier_Type"].unique())
+    
+    
+# creating a funcion for the waves
+def create_wave(porcentage):
+    if porcentage <= 0.50:
+        return "Wave 1"
+    elif porcentage <= 0.85:
+        return "Wave 2"
+    else:
+        return "Wave 3"
+####
+
+
+#### CODE ITSELF
+
 ### creating dataframes, based on the spreadsheet
 df_edi = pd.read_excel(r"data_raw\EDI_data.xlsx",
-                            sheet_name = "EDI_Supplier Data Base")
+                        sheet_name = "EDI_Supplier Data Base")
 
 
 df_purchase = pd.read_excel(r"data_raw\EDI_data.xlsx",
                             sheet_name = "Supplier Purchase Volume_2026")
+###
 
+### data validation 
 
+validate_data(df_edi), validate_data(df_purchase)
 
-# verifying
-# print("database: ", df_edi), print("df_purchase: ", df_purchase)
+###
 
 
 """
@@ -31,52 +77,80 @@ print("Duplicados:", duplicates.sum())
 """
 
 ### df_master
-## joining the data structures into a single data structure for data analysis.
+# joining the data structures into a single data structure for data analysis.
 df_master = df_purchase.merge(
     df_edi,
     on="Vendor Code", 
     how="left"
 )
-
-## converting int to float
+# converting int to float
 df_master["TOTAL Purchase in EUR (Milions)"] = df_master["TOTAL Purchase in EUR (Milions)"].astype(float)
-
-# df_master.to_excel("data_processed/master.xlsx", index=False)
-
+###
 
 
+###  for SLIDES 3 and 4
 #3.1) 2026 Supliers Total Purchase in EUR (Milions)
 total_purchase = df_master["TOTAL Purchase in EUR (Milions)"].sum()
-
 # making it a dataframe
 df_total = pd.DataFrame({
     "Metric": ["TOTAL Purchase in EUR (Milions)"],
     "Value": [total_purchase]
 })
 
-
 #3.2) 2026 Break down of Suppliers Total Purchase in EUR by Direct and Indirect Suppliers
 by_type = df_master.groupby("Direct or Indirect Supplier", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
-# print("Total purchase by type of supplier: ", by_type)
-
 
 # 3.3) 2026 Break down of Suppliers Total Purchase in EUR by Country
 by_country = df_master.groupby("Supplier Country", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
-# print("Total purchase by country: ", by_country)
-
 
 # 4.1) 2026 Break down of Suppliers Total Purchase in EUR by EDI Status
 total_purchase_by_edi = df_master.groupby("EDI Status", as_index=False)["TOTAL Purchase in EUR (Milions)"].sum()
-# print("Total purchase by EDI Status: ", total_purchase_by_edi)
-
 
 # 4.2) Indicate  How many Suppliers still do not have EDI Implemented
-without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
-# print("Without EDI: ", without_edi)
-
 
 # 4.3) Indicate how many suppliers have EDI Implemented
 with_edi = df_master[df_master["EDI Status"] == "Rollout Completed"]
-# print("With EDI: ", with_edi)
+###
 
-# with_edi.to_excel("data_processed/with_edi.xlsx", index=False)
+
+""" 
+5.1)Propose a timeline project for the Suppliers which still not have EDI Implemented Guideline
+"""
+
+# reorganizing by total purchase
+df_master = df_master.sort_values(by="TOTAL Purchase in EUR (Milions)", ascending=False)
+
+# calculating the total spend per supplier and creating its colunm 
+df_master["Porcentage Spend per Supplier"] = df_master["TOTAL Purchase in EUR (Milions)"] / total_purchase
+
+# creating a cumulite sum colunm 
+df_master["Cumulative Sum of Porcentage Spend per Supplier"] = df_master["Porcentage Spend per Supplier"].cumsum()
+
+
+
+
+
+## creating colunm waves basead on the cumulative
+df_master["Wave"] = df_master["Cumulative Sum of Porcentage Spend per Supplier"].apply(create_wave)
+
+
+## creating without EDI, that already resolve 4.2 but also gonna resolve the timeline
+without_edi = df_master[df_master["EDI Status"] == "Pending Rollout"]
+
+
+##creating the timeline
+timeline = without_edi[["Wave", "Supplier Name"]].groupby("Wave").count()
+# converting it for days, one supplier one day
+timeline = timeline.reset_index()
+timeline["Days for the EDI implementation"] = timeline["Supplier Name"]
+timeline["Weeks for the EDI implementation"] = timeline["Days for the EDI implementation"] / 5
+
+timeline.to_excel("data_processed/test.xlsx", index=False)
+
+
+
+
+### creating the dataframes
+# df_master.to_excel("data_processed/master.xlsx", index=False)
+
+###
