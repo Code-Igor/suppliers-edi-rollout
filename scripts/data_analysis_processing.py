@@ -79,27 +79,14 @@ def data_analysis(df_edi, df_purchase):
     df_timeline = df_timeline.reset_index()
     df_timeline["Days for the EDI implementation"] = df_timeline["Supplier Name"]
     df_timeline["Weeks for the EDI implementation"] = df_timeline["Days for the EDI implementation"]/5
-
-
-    # added for a insight
-    df_with_edi = df_master[df_master["EDI Status"] == "Rollout Completed"]["TOTAL Purchase in EUR (Milions)"].sum()
-    # insight: X% of total supplier spend is already covered by edi integration
-    spend_porcentage_with_edi = df_with_edi/total_purchase
-    #transforming into a df
-    df_insight = pd.DataFrame({
-    "Metric": ["EDI Spend Coverage"],
-    "Value": [spend_porcentage_with_edi]
-    })
-
    
-    return df_master, df_timeline, df_insight
+    return df_master, df_timeline
 
 
 # exporting everything
-def export_excel(df_master, df_timeline, df_insight):
+def export_excel(df_master, df_timeline):
     df_master.to_excel("data_processed/master.xlsx", index=False)
     df_timeline.to_excel("data_processed/timeline.xlsx", index=False)
-    df_insight.to_excel("data_processed/insight.xlsx", index=False)
     return 
 
 
@@ -116,10 +103,10 @@ def main():
 
     ## data analysis 
      # Basically resolving the 5.1)
-    df_master, df_timeline, df_insight = data_analysis(df_edi, df_purchase)
+    df_master, df_timeline = data_analysis(df_edi, df_purchase)
     
     ## data export
-    export_excel(df_master, df_timeline, df_insight)
+    export_excel(df_master, df_timeline)
 
 
 if __name__ == "__main__":
