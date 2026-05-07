@@ -4,7 +4,7 @@ Analysis based on 2026 supplier EDI rollout data (fictional data, its just for p
 The objective is to show the current status of suppliers EDI rollout and propose a timeline project for the suppliers which still not have EDI implemented.
 
 
-## Settings
+## Stack
 
 | Item                     | Value                                                   |
 |--------------------------|---------------------------------------------------------|
