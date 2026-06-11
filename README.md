@@ -6,7 +6,6 @@ It´s demonstrates an ETL pipeline developed to support business data analysis w
 
 As part of the analysis, an EDI (Electronic Data Interchange) rollout plan was proposed. 
 The rollout strategy prioritizes suppliers according to their business relevance and is divided into three implementation waves:
-
 - Wave 1: Suppliers representing the first 50% of cumulative relevance.
 - Wave 2: Suppliers representing 51%–85% of cumulative relevance.
 - Wave 3: Suppliers representing 86%–100% of cumulative relevance.
